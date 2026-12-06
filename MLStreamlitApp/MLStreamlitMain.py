@@ -2,6 +2,9 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+from sklearn.dummy import DummyClassifier, DummyRegressor
+from sklearn.model_selection import cross_val_score
+from sklearn.base import clone
 
 from sklearn.datasets import fetch_openml
 from sklearn.model_selection import train_test_split
@@ -24,7 +27,8 @@ from sklearn.metrics import (
     ConfusionMatrixDisplay,
     r2_score,
     mean_absolute_error,
-    mean_squared_error
+    mean_squared_error,
+    RocCurveDisplay
 )
 
 # Page Configuration
@@ -134,6 +138,21 @@ if df is not None:
 
         st.dataframe(info_df, use_container_width=True)
 
+    with st.expander("Correlation Heatmap (numeric columns)"):
+        numeric_df = df.select_dtypes(include=np.number)
+    if numeric_df.shape[1] >= 2:
+        corr = numeric_df.corr()
+        fig, ax = plt.subplots(figsize=(8, 6))
+        im = ax.imshow(corr, cmap="coolwarm", vmin=-1, vmax=1)
+        ax.set_xticks(range(len(corr.columns)), corr.columns, rotation=90)
+        ax.set_yticks(range(len(corr.columns)), corr.columns)
+        fig.colorbar(im, ax=ax, label="Correlation")
+        ax.set_title("Feature Correlations")
+        st.pyplot(fig)
+        plt.close(fig)
+    else:
+        st.write("Not enough numeric columns for a correlation heatmap.")
+
 
     # Target and Feature Selection
 
@@ -190,6 +209,17 @@ if df is not None:
         )
 
         st.info(f"Detected task type: **{task_type}**")
+
+        if task_type == "Classification":
+            st.subheader("Target Class Balance")
+            class_share = model_df[target_column].astype(str).value_counts(normalize=True)
+            st.bar_chart(class_share)
+        if class_share.max() > 0.7:
+            st.warning(
+            f"The most common class makes up {class_share.max():.0%} of rows. "
+            "A model could reach that accuracy by always guessing it, "
+            "so compare results against the baseline below."
+        )
 
         X = model_df.drop(columns=[target_column]).copy()
         y = model_df[target_column].copy()
@@ -566,6 +596,45 @@ if df is not None:
                             f"Testing observations: **{len(X_test)}**"
                         )
 
+                        st.subheader("Is This Model Actually Good?")
+
+                        if task_type == "Classification":
+                            baseline_model = DummyClassifier(strategy="most_frequent")
+                            scoring, score_name = "accuracy", "Accuracy"
+                        else:
+                            baseline_model = DummyRegressor(strategy="mean")
+                            scoring, score_name = "r2", "R²"
+
+                        baseline_pipeline = Pipeline([
+                            ("preprocessor", clone(preprocessor)),
+                            ("model", baseline_model)
+                        ])
+                        baseline_pipeline.fit(X_train, y_train)
+
+                        baseline_score = baseline_pipeline.score(X_test, y_test)
+                        model_score = pipeline.score(X_test, y_test)
+
+                        b1, b2, b3 = st.columns(3)
+                        b1.metric(f"Baseline {score_name}", f"{baseline_score:.3f}")
+                        b2.metric(f"Your Model {score_name}", f"{model_score:.3f}",
+                                delta=f"{model_score - baseline_score:+.3f}")
+
+                        try:
+                            cv_scores = cross_val_score(clone(pipeline), X_train, y_train,
+                                                        cv=5, scoring=scoring)
+                            b3.metric(f"5-Fold CV {score_name}",
+                                    f"{cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
+                        except ValueError:
+                            b3.metric(f"5-Fold CV {score_name}", "N/A")
+                            st.caption("Cross-validation skipped: some classes have too few rows for 5 folds.")
+
+                        st.caption(
+                            "The baseline always predicts the most common class (classification) or the "
+                            "average value (regression). A useful model should clearly beat it. "
+                            "Cross-validation trains on 5 different splits, which shows whether "
+                            "the score holds up or depends on one lucky split."
+                        )
+
                         # Classification Metrics
 
                         if task_type == "Classification":
@@ -649,6 +718,17 @@ if df is not None:
 
                             st.pyplot(fig)
                             plt.close(fig)
+
+                            if y.nunique() == 2:
+                                st.subheader("ROC Curve")
+                                fig, ax = plt.subplots()
+                                RocCurveDisplay.from_estimator(pipeline, X_test, y_test, ax=ax)
+                                ax.plot([0, 1], [0, 1], linestyle="--", label="Random guess")
+                                ax.legend()
+                                ax.set_title("ROC Curve")
+                                st.pyplot(fig)
+                                plt.close(fig)
+                                st.caption("AUC near 1.0 means the model separates the classes well; 0.5 is random guessing.")
 
 
                         # Regression Metrics
