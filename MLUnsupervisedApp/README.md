@@ -15,7 +15,7 @@ With the app, users can:
 
 ## Deployed App
 
-**Live app:** [Link will be posted after deployment]
+**Live app:** https://oswald-data-science-portfolio-zxopxcmvb9immufe4tyuv5.streamlit.app/
 
 ## Running the App Locally
 
