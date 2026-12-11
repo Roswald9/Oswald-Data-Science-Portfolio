@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
+import kagglehub
 from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
@@ -12,7 +13,6 @@ from sklearn.preprocessing import StandardScaler
 
 st.set_page_config(page_title="Unsupervised Learning Explorer", layout="wide")
 
-DATA_DIR = Path(__file__).parent / "data" / "lego"
 RANDOM_STATE = 42
 NONE = "(none)"
 
@@ -73,12 +73,20 @@ def _hex_brightness(hex_code):
     r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 
+@st.cache_resource(show_spinner="Downloading the LEGO dataset from Kaggle (first run only)...")
+def get_lego_dir():
+    """Use a local data/lego/ folder if it exists, otherwise download from Kaggle."""
+    local = Path(__file__).parent / "data" / "lego"
+    if (local / "sets.csv").exists():
+        return local
+    path = Path(kagglehub.dataset_download("rtatman/lego-database"))
+    return next(path.rglob("sets.csv")).parent
 
 @st.cache_data(show_spinner="Building LEGO set features (first load only)...")
 def load_lego_features():
     """Turn the relational LEGO tables into one row of numeric features per set."""
     def read(name):
-        return pd.read_csv(DATA_DIR / name)
+        return pd.read_csv(get_lego_dir() / name)
 
     sets, themes, inventories = read("sets.csv"), read("themes.csv"), read("inventories.csv")
     inv_parts, colors = read("inventory_parts.csv"), read("colors.csv")
@@ -280,8 +288,8 @@ with st.sidebar:
         is_lego = True
         try:
             df = load_lego_features()
-        except FileNotFoundError:
-            st.error("LEGO files not found. Put the Kaggle CSVs in a data/lego/ folder next to the app.")
+        except Exception as err:
+            st.error(f"Couldn't load the LEGO dataset from Kaggle: {err}")
             st.stop()
         min_pieces = st.slider("Minimum pieces per set", 0, 500, 50, 10,
                                help="Removes tiny sets (keychains, polybags, spare-part packs) "
