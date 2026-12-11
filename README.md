@@ -7,9 +7,14 @@
 - This portfolio will be used to document my projects throughout "Intro to Data Science"
 - This class was taken from August 2026 through December 2026
 
-# Future Plans
-- Will provide folders for each respective project
-- Each project will additionally include images and visualizations to provide additional information
+# At a Glance
+
+| Project | Description | Link |
+|---|---|---|
+| **Portfolio Update 1: NHL Player Salary & Performance Dashboard** | A Streamlit dashboard comparing 2025-26 NHL skaters on age, scoring, and cap hit. A linear trend finds the best-value contracts, the players paid furthest below what their points predict. | [View project]([https://github.com/Roswald9/Oswald-Data-Science-Portfolio/tree/main/basic_streamlit_app]) |
+| **Portfolio Update 2: Tidy Data Project** | A Jupyter notebook that reshapes the wide 2008 Olympic medalists dataset into tidy format with pandas, then explores medal counts by sport, gender, and medal type with charts and pivot tables. | [View project]([https://github.com/Roswald9/Oswald-Data-Science-Portfolio/tree/main/TidyData_Project]) |
+| **Portfolio Update 3: Machine Learning Explorer** | A Streamlit app for supervised learning. Users train classification and regression models on the OpenML hazelnut contamination dataset or their own CSV, tune hyperparameters, and compare results to a baseline and cross-validation. | [View project]([https://oswald-data-science-portfolio-bwqsprpbubx4jipcerpzjs.streamlit.app/]) |
+| **Final Project: Unsupervised Learning Explorer** | A Streamlit app that applies k-means, hierarchical clustering, and PCA to the Kaggle LEGO Database or an uploaded CSV, grouping sets by what they're made of without using any labels. | [View project]([https://oswald-data-science-portfolio-zxopxcmvb9immufe4tyuv5.streamlit.app/]) |
 
 # Portfolio Update 1
 
@@ -27,7 +32,7 @@ The main goals of the project
 
 Note that this data is using last full season data (2025-26), with goalies excluded
 
-# Portfolio Update 2 - [View the Tidy Data Project](./TidyData_Project/)
+# Portfolio Update 2
 
 This project applies tidy data principles to a dataset of 2008 Olympic
 medalists using Python and pandas. The notebook transforms the original
